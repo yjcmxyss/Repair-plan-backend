@@ -22,6 +22,24 @@ const db = mysql.createPool({
     queueLimit: 0
 });
 
+// 新增帖子接口
+app.post('/api/add-post', async (req, res) => {
+    try {
+        const { title, content, author, authorNickname, authorImg, role, category } = req.body;
+        
+        // 执行插入语句
+        const [result] = await db.query(
+            'INSERT INTO posts (title, content, author, authorNickname, authorImg, role, category, comments) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [title, content, author, authorNickname, authorImg, role, category, JSON.stringify([])]
+        );
+        
+        res.json({ code: 0, msg: '发布成功', postId: result.insertId });
+    } catch (err) {
+        console.error("发布帖子数据库报错:", err);
+        res.status(500).json({ code: 1, msg: '数据库写入失败' });
+    }
+});
+
 // 登录接口
 app.post('/api/login', async (req, res) => {
     try {
@@ -71,6 +89,7 @@ app.post('/api/update-profile', async (req, res) => {
 });
 
 // 初始化帖子表 (如果不存在则创建)
+// 初始化帖子表 (增加了前端需要的字段)
 (async () => {
     try {
         await db.query(`
@@ -79,11 +98,17 @@ app.post('/api/update-profile', async (req, res) => {
                 title VARCHAR(255),
                 content TEXT,
                 author VARCHAR(50),
+                authorNickname VARCHAR(50),
+                authorImg TEXT,
+                role VARCHAR(50),
+                category VARCHAR(50),
                 status ENUM('pending','approved','rejected') DEFAULT 'pending',
                 likes INT DEFAULT 0,
-                comments JSON
+                comments JSON,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         `);
+        console.log("帖子表已就绪");
     } catch (err) {
         console.error("创建表失败:", err);
     }
